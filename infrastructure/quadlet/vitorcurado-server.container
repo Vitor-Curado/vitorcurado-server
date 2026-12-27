@@ -2,7 +2,7 @@
 Description=Vitor Curado's website
 
 [Container]
-ContainerName=vitor-curado-website
+ContainerName=vitorcurado-server
 Image=ghcr.io/vitor-curado/vitorcurado-server:sha-06be78f5f565e1f4128cd62319cb0a121fd24c6e
 Network=server.network
 EnvironmentFile=/etc/vitorcurado-server/.env

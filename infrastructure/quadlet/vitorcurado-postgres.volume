@@ -2,4 +2,4 @@
 Description=Vitor Curado's website PostgreSQL data volume
 
 [Volume]
-VolumeName=server-postgres-data
+VolumeName=vitorcurado-postgres-data

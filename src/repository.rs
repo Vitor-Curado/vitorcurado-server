@@ -155,12 +155,9 @@ pub async fn update_post(
         return Ok(false);
     }
 
-    sqlx::query_file!(
-        "sql/queries/posts-tags/delete-post-tags.sql",
-        post_id
-    )
-    .execute(&mut *transaction)
-    .await?;
+    sqlx::query_file!("sql/queries/posts-tags/delete-post-tags.sql", post_id)
+        .execute(&mut *transaction)
+        .await?;
 
     sqlx::query_file!(
         "sql/queries/posts-tags/insert-post-tags.sql",

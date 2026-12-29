@@ -1,7 +1,12 @@
 use crate::{
-    auth::require_auth, constants::routes, handlers::{
-        admin, admin_create_post, admin_delete_post, admin_edit_post, admin_new_post, admin_posts, admin_publish_post, admin_unpublish_post, admin_update_post, blog_post, home, login_page, login_user, reviews, tag, tags,
-    }, state::AppState,
+    auth::require_auth,
+    constants::routes,
+    handlers::{
+        admin, admin_create_post, admin_delete_post, admin_edit_post, admin_new_post, admin_posts,
+        admin_publish_post, admin_unpublish_post, admin_update_post, blog_post, home, login_page,
+        login_user, reviews, tag, tags,
+    },
+    state::AppState,
 };
 use axum::{
     Router,

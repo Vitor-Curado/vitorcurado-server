@@ -170,17 +170,9 @@ pub struct LoginTemplate {
 
 #[derive(Template)]
 #[template(path = "pages/home.html")]
-pub struct IndexTemplate {
+pub struct HomeTemplate {
     pub base: BaseTemplateContext,
     pub posts_with_tags: Vec<PostWithTags>,
-}
-
-#[derive(Template)]
-#[template(path = "pages/blog-post.html", escape = "none")]
-pub struct BlogPostTemplate {
-    pub base: BaseTemplateContext,
-    pub post: Post,
-    pub content_html: String,
 }
 
 #[derive(Template)]
@@ -196,8 +188,23 @@ pub struct ReviewsTemplate {
     pub base: BaseTemplateContext,
 }
 
-// Admin-related
+#[derive(Template)]
+#[template(path = "pages/blog-post.html", escape = "none")]
+pub struct BlogPostTemplate {
+    pub base: BaseTemplateContext,
+    pub post: Post,
+    pub content_html: String,
+}
 
+#[derive(Template)]
+#[template(path = "pages/tag.html")]
+pub struct TagTemplate {
+    pub base: BaseTemplateContext,
+    pub tag: Tag,
+    pub posts_with_tags: Vec<PostWithTags>,
+}
+
+// Admin-related
 #[derive(Template)]
 #[template(path = "pages/admin.html")]
 pub struct AdminTemplate {

@@ -2,6 +2,7 @@ SELECT
     t.id,
     t.name,
     t.slug,
+    t.meta_description,
     t.published,
     t.created_at,
     t.colour

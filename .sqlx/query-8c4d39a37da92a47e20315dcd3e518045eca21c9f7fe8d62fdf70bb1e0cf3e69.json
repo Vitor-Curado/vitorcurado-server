@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT\n    p.id,\n    p.title,\n    p.meta_description,\n    p.slug,\n    p.content,\n    p.status,\n    p.views,\n    p.published_at,\n    p.created_at,\n    p.updated_at,\n\n    t.id AS \"tag_id?\",\n    t.name AS \"tag_name?\",\n    t.slug AS \"tag_slug?\",\n    t.created_at AS \"tag_created_at?\",\n    t.colour AS \"tag_colour?\",\n    t.published AS \"tag_published?\"\n\nFROM posts p\nLEFT JOIN posts_tags pt\n    ON p.id = pt.post_id\nLEFT JOIN tags t\n    ON pt.tag_id = t.id\n\nORDER BY p.created_at DESC, p.id, t.name;\n",
+  "query": "SELECT\n    p.id,\n    p.title,\n    p.meta_description,\n    p.slug,\n    p.content,\n    p.status,\n    p.views,\n    p.published_at,\n    p.created_at,\n    p.updated_at,\n\n    t.id AS \"tag_id?\",\n    t.name AS \"tag_name?\",\n    t.slug AS \"tag_slug?\",\n    t.meta_description AS \"tag_meta_description?\",\n    t.created_at AS \"tag_created_at?\",\n    t.colour AS \"tag_colour?\",\n    t.published AS \"tag_published?\"\n\nFROM posts AS p\n\nLEFT JOIN posts_tags AS pt ON pt.post_id = p.id\nLEFT JOIN tags AS t ON t.id = pt.tag_id\n\nWHERE p.status = $2\n    AND EXISTS (\n        SELECT 1\n        FROM posts_tags AS filter_pt\n        INNER JOIN tags AS filter_t ON filter_t.id = filter_pt.tag_id\n        WHERE filter_pt.post_id = p.id\n            AND filter_t.slug = $1\n    )\n\nORDER BY p.published_at DESC NULLS LAST, p.created_at DESC;\n",
   "describe": {
     "columns": [
       {
@@ -70,22 +70,30 @@
       },
       {
         "ordinal": 13,
+        "name": "tag_meta_description?",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 14,
         "name": "tag_created_at?",
         "type_info": "Timestamptz"
       },
       {
-        "ordinal": 14,
+        "ordinal": 15,
         "name": "tag_colour?",
         "type_info": "Text"
       },
       {
-        "ordinal": 15,
+        "ordinal": 16,
         "name": "tag_published?",
         "type_info": "Bool"
       }
     ],
     "parameters": {
-      "Left": []
+      "Left": [
+        "Text",
+        "Text"
+      ]
     },
     "nullable": [
       false,
@@ -103,8 +111,9 @@
       false,
       false,
       false,
+      false,
       false
     ]
   },
-  "hash": "53f7fdadbf35f91bc314b08f2249fa49815f988d7da160250b360966833fa73d"
+  "hash": "8c4d39a37da92a47e20315dcd3e518045eca21c9f7fe8d62fdf70bb1e0cf3e69"
 }

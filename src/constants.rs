@@ -2,7 +2,7 @@ pub mod routes {
     pub const HOME: &str = "/";
     pub const TAGS: &str = "/tags";
     pub const REVIEWS: &str = "/reviews";
-    pub const TAGS_SLUG: &str = "/tags/{slug}";
+    pub const TAG: &str = "/tags/{slug}";
     pub const BLOG_POST: &str = "/{slug}";
     pub const CONTACT: &str = "/contact";
     pub const DOCS: &str = "/docs";

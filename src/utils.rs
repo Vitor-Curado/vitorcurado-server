@@ -1,4 +1,9 @@
+use axum::{
+    extract::{FromRequest, Request},
+    http::StatusCode,
+};
 use pulldown_cmark::{Parser, html};
+use serde::de::DeserializeOwned;
 
 pub fn canonical_url(base_url: &str, route: &str) -> String {
     format!(
@@ -13,7 +18,28 @@ pub fn markdown_to_html(md: &str) -> String {
     let parser = Parser::new(md);
     let mut output = String::new();
     html::push_html(&mut output, parser);
-    output
+    ammonia::clean(&output)
+}
+
+pub struct HtmlForm<T>(pub T);
+
+impl<S, T> FromRequest<S> for HtmlForm<T>
+where
+    S: Send + Sync,
+    T: DeserializeOwned,
+{
+    type Rejection = (StatusCode, String);
+
+    async fn from_request(req: Request, _state: &S) -> Result<Self, Self::Rejection> {
+        let bytes = axum::body::to_bytes(req.into_body(), usize::MAX)
+            .await
+            .map_err(|err| (StatusCode::BAD_REQUEST, err.to_string()))?;
+
+        let value = serde_html_form::from_bytes(&bytes)
+            .map_err(|err| (StatusCode::BAD_REQUEST, err.to_string()))?;
+
+        Ok(HtmlForm(value))
+    }
 }
 
 #[test]

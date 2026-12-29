@@ -3,6 +3,8 @@
         "rust-lang.rust-analyzer",
         "hashicorp.terraform",
         "tamasfe.even-better-toml",
-        "github.vscode-github-actions"
+        "github.vscode-github-actions",
+        "ms-ossdata.vscode-pgsql",
+        "ms-azuretools.vscode-containers"
     ]
 }

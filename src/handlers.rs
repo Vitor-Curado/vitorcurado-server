@@ -5,16 +5,16 @@ use crate::{
     models::{LoginForm, NewPost, UpdatePost},
     repository::{
         create_post, delete_post, find_user_by_email, get_all_posts_with_tags, get_all_tags,
-        get_posts_by_slug, get_published_posts_with_tags, increment_post_views, publish_post,
-        unpublish_post, update_post,
+        get_posts_by_slug, get_published_posts_with_tags, get_published_posts_with_tags_by_tag,
+        get_tag_by_slug, increment_post_views, publish_post, unpublish_post, update_post,
     },
     state::AppState,
     templates::{
         AdminEditPostTemplate, AdminNewPostTemplate, AdminPostsTemplate, AdminTagOption,
-        AdminTemplate, BaseTemplateContext, BlogPostTemplate, IndexTemplate, LoginTemplate,
-        ReviewsTemplate, TagsTemplate,
+        AdminTemplate, BaseTemplateContext, BlogPostTemplate, HomeTemplate, LoginTemplate,
+        ReviewsTemplate, TagTemplate, TagsTemplate,
     },
-    utils::markdown_to_html,
+    utils::{HtmlForm, markdown_to_html},
 };
 
 use axum::{
@@ -51,7 +51,7 @@ pub fn render_template<T: Template>(t: T) -> AppResult<Response> {
 pub async fn home(State(state): State<AppState>) -> Result<Response, AppError> {
     let posts_with_tags = get_published_posts_with_tags(&state.db).await?;
 
-    render_template(IndexTemplate {
+    render_template(HomeTemplate {
         base: BaseTemplateContext::build_base_context(
             &state,
             titles::HOME,
@@ -84,7 +84,7 @@ pub async fn reviews(State(state): State<AppState>) -> Result<Response, AppError
             &state,
             titles::REVIEWS,
             descriptions::REVIEWS,
-            routes::TAGS,
+            routes::REVIEWS,
             icons::REVIEWS,
         ),
     })
@@ -96,7 +96,7 @@ pub async fn blog_post(
     State(state): State<AppState>,
     Path(slug): Path<String>,
 ) -> AppResult<Response> {
-    let post = get_posts_by_slug(&state.db, slug)
+    let post = get_posts_by_slug(&state.db, &slug)
         .await?
         .ok_or(AppError::NotFound)?;
 
@@ -117,33 +117,65 @@ pub async fn blog_post(
     })
 }
 
+pub async fn tag(
+    State(state): State<AppState>,
+    Path(slug): Path<String>,
+) -> Result<Response, AppError> {
+    let tag = get_tag_by_slug(&state.db, &slug)
+        .await?
+        .ok_or(AppError::NotFound)?;
+
+    let posts_with_tags = get_published_posts_with_tags_by_tag(&state.db, &slug).await?;
+    let canonical_path = format!("/tags/{}", tag.slug);
+
+    render_template(TagTemplate {
+        base: BaseTemplateContext::build_base_context(
+            &state,
+            &tag.name,
+            &tag.meta_description,
+            &canonical_path,
+            icons::TAGS,
+        ),
+        tag,
+        posts_with_tags,
+    })
+}
+
 pub async fn login_user(
     State(state): State<AppState>,
     session: Session,
     Form(form): Form<LoginForm>,
 ) -> impl IntoResponse {
-    // Landmine, to be investigated later.
-    let user = find_user_by_email(&state.db, &form.email)
-        .await
-        .ok()
-        .flatten();
+    let user = match find_user_by_email(&state.db, &form.email).await {
+        Ok(user) => user,
+        Err(error) => {
+            tracing::error!(?error, "Failed to retrieve user during login");
+            return Redirect::to(routes::LOGIN);
+        }
+    };
 
     let hash = user
         .as_ref()
         .map(|u| u.password_hash.as_str())
-        .unwrap_or(DUMMY_HASH);
+        .unwrap_or(DUMMY_HASH)
+        .to_owned();
 
-    // Verify password
-    let valid = verify_password(&form.password, hash);
+    let password = form.password;
 
-    if !valid || user.is_none() {
-        return Redirect::to("/login");
-    }
+    let valid = match tokio::task::spawn_blocking(move || verify_password(&password, &hash)).await {
+        Ok(valid) => valid,
+        Err(error) => {
+            tracing::error!(?error, "Password verification task failed");
+            return Redirect::to(routes::LOGIN);
+        }
+    };
 
-    let user = user.unwrap();
+    let Some(user) = user.filter(|_| valid) else {
+        return Redirect::to(routes::LOGIN);
+    };
 
     if let Err(error) = session.insert("user_id", user.id).await {
-        tracing::error!(?error, "Failed to create user sessions");
+        tracing::error!(?error, "Failed to create user session");
         return Redirect::to(routes::LOGIN);
     }
 
@@ -218,7 +250,7 @@ pub async fn admin_new_post(State(state): State<AppState>) -> AppResult<Response
 
 pub async fn admin_create_post(
     State(state): State<AppState>,
-    Form(form): Form<NewPost>,
+    HtmlForm(form): HtmlForm<NewPost>,
 ) -> AppResult<Response> {
     create_post(&state.db, &form).await?;
 
@@ -264,7 +296,7 @@ pub async fn admin_edit_post(
 pub async fn admin_update_post(
     Path(post_id): Path<Uuid>,
     State(state): State<AppState>,
-    Form(form): Form<UpdatePost>,
+    HtmlForm(form): HtmlForm<UpdatePost>,
 ) -> AppResult<Response> {
     let updated = update_post(&state.db, post_id, &form).await?;
 
@@ -313,3 +345,12 @@ pub async fn admin_unpublish_post(
 
     Ok(Redirect::to(routes::ADMIN_POSTS).into_response())
 }
+
+// ***** Sitemap *****
+
+/*async fn sitemap(State(state): State<AppState>) -> impl IntoResponse {
+    // 1. Define static, indexable routes.
+    // 2. Fetch published blog posts from PostgreSQL.
+    // 3. Generate XML.
+    // 4. Return application/xml.
+}*/

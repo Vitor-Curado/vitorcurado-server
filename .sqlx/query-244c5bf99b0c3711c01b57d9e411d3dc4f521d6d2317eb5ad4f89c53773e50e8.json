@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT\n    t.id,\n    t.name,\n    t.slug,\n    t.published,\n    t.created_at,\n    t.colour\nFROM tags AS t\nINNER JOIN posts_tags AS pt ON pt.tag_id = t.id\nWHERE pt.post_id = $1\nORDER BY t.name ASC;\n",
+  "query": "SELECT\n    t.id,\n    t.name,\n    t.slug,\n    t.meta_description,\n    t.published,\n    t.created_at,\n    t.colour\nFROM tags AS t\nINNER JOIN posts_tags AS pt ON pt.tag_id = t.id\nWHERE pt.post_id = $1\nORDER BY t.name ASC;\n",
   "describe": {
     "columns": [
       {
@@ -20,16 +20,21 @@
       },
       {
         "ordinal": 3,
+        "name": "meta_description",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 4,
         "name": "published",
         "type_info": "Bool"
       },
       {
-        "ordinal": 4,
+        "ordinal": 5,
         "name": "created_at",
         "type_info": "Timestamptz"
       },
       {
-        "ordinal": 5,
+        "ordinal": 6,
         "name": "colour",
         "type_info": "Text"
       }
@@ -45,8 +50,9 @@
       false,
       false,
       false,
+      false,
       false
     ]
   },
-  "hash": "18edbebea78e30528ee25a85665694626be00501939eafc5fbd3ad2a504cc5f3"
+  "hash": "244c5bf99b0c3711c01b57d9e411d3dc4f521d6d2317eb5ad4f89c53773e50e8"
 }

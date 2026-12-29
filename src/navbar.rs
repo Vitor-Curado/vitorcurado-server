@@ -63,9 +63,9 @@ pub const THEMES: &[Theme] = &[
 
 pub const DOCS: &[DocItem] = &[
     DocItem {
-        title: "BuildHaven",
-        slug: "buildhaven",
-        markdown: include_str!("../docs/buildhaven.md"),
+        title: "vitorcurado-server",
+        slug: "vitorcurado-server",
+        markdown: include_str!("../docs/vitorcurado-server.md"),
     },
     DocItem {
         title: "Tech stack",

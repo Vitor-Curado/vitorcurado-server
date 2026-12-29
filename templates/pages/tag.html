@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+
+{% block content %}
+<header>
+    <h1>{{ tag.name }}</h1>
+    <p>Posts tagged with {{ tag.name }}.</p>
+</header>
+
+{% if posts_with_tags.is_empty() %}
+<p>No posts found with this tag.</p>
+{% else %}
+<section class="posts">
+    {% for postsWithTag in posts_with_tags %}
+    <article class="post card">
+        <header class="post-header">
+            <h2 class="post-title">
+                <a href="/{{ postsWithTag.post.slug }}">
+                    {{ postsWithTag.post.title }}
+                </a>
+            </h2>
+
+            {% if let Some(published_at) = postsWithTag.post.formatted_published_at() %}
+            <p>
+                <strong>Published:</strong>
+                <time datetime="{{ published_at }}">
+                    {{ published_at }}
+                </time>
+            </p>
+            {% endif %}
+
+            <p>
+                <strong>Views:</strong>
+                {{ postsWithTag.post.views }}
+            </p>
+        </header>
+
+        <a href="/{{ postsWithTag.post.slug }}">Read post</a>
+    </article>
+    {% endfor %}
+</section>
+{% endif %}
+{% endblock %}

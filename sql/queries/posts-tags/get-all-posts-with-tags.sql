@@ -13,6 +13,7 @@ SELECT
     t.id AS "tag_id?",
     t.name AS "tag_name?",
     t.slug AS "tag_slug?",
+    t.meta_description AS "tag_meta_description?",
     t.created_at AS "tag_created_at?",
     t.colour AS "tag_colour?",
     t.published AS "tag_published?"

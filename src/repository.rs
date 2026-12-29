@@ -50,6 +50,22 @@ pub async fn get_published_posts_with_tags(
     Ok(assemble_posts_with_tags(rows))
 }
 
+pub async fn get_published_posts_with_tags_by_tag(
+    pool: &PgPool,
+    tag_slug: &str,
+) -> Result<Vec<PostWithTags>, sqlx::Error> {
+    let rows = sqlx::query_file_as!(
+        PostTagRow,
+        "sql/queries/posts-tags/get-published-posts-with-tags-by-tag.sql",
+        tag_slug,
+        "published"
+    )
+    .fetch_all(pool)
+    .await?;
+
+    Ok(assemble_posts_with_tags(rows))
+}
+
 // *** Posts ***
 
 pub async fn create_post(pool: &PgPool, new_post: &NewPost) -> Result<Post, sqlx::Error> {
@@ -107,7 +123,7 @@ pub async fn get_post_by_id(pool: &PgPool, post_id: Uuid) -> Result<Option<Post>
     Ok(post)
 }
 
-pub async fn get_posts_by_slug(pool: &PgPool, slug: String) -> Result<Option<Post>, sqlx::Error> {
+pub async fn get_posts_by_slug(pool: &PgPool, slug: &str) -> Result<Option<Post>, sqlx::Error> {
     let post = sqlx::query_file_as!(Post, "sql/queries/posts/get-post-by-slug.sql", slug)
         .fetch_optional(pool)
         .await?;
@@ -121,6 +137,9 @@ pub async fn update_post(
     update: &UpdatePost,
 ) -> Result<bool, sqlx::Error> {
     let slug = slugify(&update.title);
+
+    let mut transaction = pool.begin().await?;
+
     let result = sqlx::query_file!(
         "sql/queries/posts/update-post.sql",
         post_id,
@@ -129,9 +148,31 @@ pub async fn update_post(
         update.content,
         slug
     )
-    .execute(pool)
+    .execute(&mut *transaction)
     .await?;
-    Ok(result.rows_affected() > 0)
+
+    if result.rows_affected() == 0 {
+        return Ok(false);
+    }
+
+    sqlx::query_file!(
+        "sql/queries/posts-tags/delete-post-tags.sql",
+        post_id
+    )
+    .execute(&mut *transaction)
+    .await?;
+
+    sqlx::query_file!(
+        "sql/queries/posts-tags/insert-post-tags.sql",
+        post_id,
+        update.tag_ids.as_slice()
+    )
+    .execute(&mut *transaction)
+    .await?;
+
+    transaction.commit().await?;
+
+    Ok(true)
 }
 
 pub async fn delete_post(pool: &PgPool, post_id: Uuid) -> Result<bool, sqlx::Error> {
@@ -254,10 +295,19 @@ fn assemble_posts_with_tags(rows: Vec<PostTagRow>) -> Vec<PostWithTags> {
             }
         };
 
-        if let (Some(id), Some(name), Some(slug), Some(created_at), Some(colour), Some(published)) = (
+        if let (
+            Some(id),
+            Some(name),
+            Some(slug),
+            Some(meta_description),
+            Some(created_at),
+            Some(colour),
+            Some(published),
+        ) = (
             row.tag_id,
             row.tag_name,
             row.tag_slug,
+            row.tag_meta_description,
             row.tag_created_at,
             row.tag_colour,
             row.tag_published,
@@ -266,6 +316,7 @@ fn assemble_posts_with_tags(rows: Vec<PostTagRow>) -> Vec<PostWithTags> {
                 id,
                 name,
                 slug,
+                meta_description,
                 created_at,
                 colour,
                 published,

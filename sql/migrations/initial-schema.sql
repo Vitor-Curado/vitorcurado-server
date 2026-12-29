@@ -17,18 +17,22 @@ CREATE TABLE posts (
     views INTEGER NOT NULL DEFAULT 0,
     published_at TIMESTAMPTZ,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+
+    CONSTRAINT posts_valid_status
+        CHECK (status IN ('draft', 'published'))
 );
 
 CREATE TABLE tags (
     id UUID PRIMARY KEY,
     name TEXT NOT NULL,
     slug TEXT NOT NULL UNIQUE,
+    meta_description TEXT NOT NULL,
     published BOOLEAN NOT NULL DEFAULT FALSE,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     colour TEXT NOT NULL DEFAULT '#000000',
 
-    CONSTRAINT tags_name_not_empty 
+    CONSTRAINT tags_name_not_empty
         CHECK (length(trim(name)) > 0)
 );
 
@@ -40,3 +44,24 @@ CREATE TABLE posts_tags (
 
 CREATE UNIQUE INDEX tags_name_lower_unique
 ON tags (lower(name));
+
+CREATE TABLE reviews (
+    id UUID PRIMARY KEY,
+
+    title TEXT NOT NULL,
+    slug TEXT NOT NULL UNIQUE,
+
+    description TEXT,
+    content TEXT NOT NULL,
+
+    rating SMALLINT CHECK (rating BETWEEN 1 AND 10),
+
+    reviewed_at DATE NOT NULL DEFAULT CURRENT_DATE,
+
+    images TEXT[] NOT NULL DEFAULT '{}',
+
+    published_at TIMESTAMPTZ,
+
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);

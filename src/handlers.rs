@@ -1,13 +1,21 @@
 use crate::{
-    auth::verify_password, constants::{descriptions, icons, routes, titles}, csrf::generate_csrf_token, error::{AppError, AppResult}, models::{LoginForm, NewPost, UpdatePost}, repository::{
+    auth::verify_password,
+    constants::{descriptions, icons, routes, titles},
+    csrf::generate_csrf_token,
+    error::{AppError, AppResult},
+    models::{LoginForm, NewPost, UpdatePost},
+    repository::{
         create_post, delete_post, find_user_by_email, get_all_posts_with_tags, get_all_tags,
         get_posts_by_slug, get_published_posts_with_tags, get_published_posts_with_tags_by_tag,
         get_tag_by_slug, increment_post_views, publish_post, unpublish_post, update_post,
-    }, state::AppState, templates::{
+    },
+    state::AppState,
+    templates::{
         AdminEditPostTemplate, AdminNewPostTemplate, AdminPostsTemplate, AdminTagOption,
         AdminTemplate, BaseTemplateContext, BlogPostTemplate, HomeTemplate, LoginTemplate,
         ReviewsTemplate, TagTemplate, TagsTemplate,
-    }, utils::{HtmlForm, markdown_to_html}
+    },
+    utils::{HtmlForm, markdown_to_html},
 };
 
 use axum::{
@@ -206,7 +214,7 @@ pub async fn login_page(State(state): State<AppState>, session: Session) -> impl
             routes::LOGIN,
             icons::LOGIN,
         ),
-        csrf_token
+        csrf_token,
     })
 }
 
@@ -238,11 +246,14 @@ pub async fn admin_posts(State(state): State<AppState>, session: Session) -> App
             icons::BLOG,
         ),
         posts,
-        csrf_token
+        csrf_token,
     })
 }
 
-pub async fn admin_new_post(State(state): State<AppState>, session: Session) -> AppResult<Response> {
+pub async fn admin_new_post(
+    State(state): State<AppState>,
+    session: Session,
+) -> AppResult<Response> {
     let csrf_token = generate_csrf_token(&session).await?;
     let all_tags = get_all_tags(&state.db).await?;
     let tags = all_tags
@@ -264,7 +275,7 @@ pub async fn admin_new_post(State(state): State<AppState>, session: Session) -> 
             icons::BLOG,
         ),
         tags,
-        csrf_token
+        csrf_token,
     })
 }
 
@@ -286,7 +297,7 @@ pub async fn admin_create_post(
 pub async fn admin_edit_post(
     Path(post_id): Path<Uuid>,
     State(state): State<AppState>,
-    session: Session
+    session: Session,
 ) -> AppResult<Response> {
     let csrf_token = generate_csrf_token(&session).await?;
     let post_with_tags = get_all_posts_with_tags(&state.db)
@@ -318,7 +329,7 @@ pub async fn admin_edit_post(
         ),
         post: post_with_tags.post,
         tags,
-        csrf_token
+        csrf_token,
     })
 }
 

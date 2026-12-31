@@ -166,7 +166,7 @@ impl BaseTemplateContext {
 #[template(path = "pages/login.html")]
 pub struct LoginTemplate {
     pub base: BaseTemplateContext,
-    pub csrf_token: String
+    pub csrf_token: String,
 }
 
 #[derive(Template)]
@@ -218,7 +218,7 @@ pub struct AdminTemplate {
 pub struct AdminPostsTemplate {
     pub base: BaseTemplateContext,
     pub posts: Vec<PostWithTags>,
-    pub csrf_token: String
+    pub csrf_token: String,
 }
 
 #[derive(Template)]
@@ -226,7 +226,7 @@ pub struct AdminPostsTemplate {
 pub struct AdminNewPostTemplate {
     pub base: BaseTemplateContext,
     pub tags: Vec<AdminTagOption>,
-    pub csrf_token: String
+    pub csrf_token: String,
 }
 
 #[derive(Template)]
@@ -235,7 +235,7 @@ pub struct AdminEditPostTemplate {
     pub base: BaseTemplateContext,
     pub tags: Vec<AdminTagOption>,
     pub post: Post,
-    pub csrf_token: String
+    pub csrf_token: String,
 }
 
 // SSG templates

@@ -1,17 +1,19 @@
 use crate::{
-    auth::require_auth, constants::routes, csrf::csrf_middleware, handlers::{
+    auth::require_auth,
+    constants::routes,
+    csrf::csrf_middleware,
+    handlers::{
         admin, admin_create_post, admin_delete_post, admin_edit_post, admin_new_post, admin_posts,
         admin_publish_post, admin_unpublish_post, admin_update_post, blog_post, home, login_page,
         login_user, reviews, sitemap, tag, tags,
-    }, state::AppState,
+    },
+    state::AppState,
 };
 use axum::{
     Router,
+    middleware::{from_fn, from_fn_with_state},
     routing::{get, post},
-    middleware::{from_fn, from_fn_with_state}
 };
-
-
 
 pub fn public_routes() -> Router<AppState> {
     Router::new()

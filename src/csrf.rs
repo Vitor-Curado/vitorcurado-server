@@ -1,7 +1,7 @@
 use axum::{
-    body::{to_bytes, Body},
+    body::{Body, to_bytes},
     extract::Request,
-    http::{header::CONTENT_TYPE, Method, StatusCode},
+    http::{Method, StatusCode, header::CONTENT_TYPE},
     middleware::Next,
     response::{IntoResponse, Response},
 };
@@ -27,18 +27,12 @@ pub async fn generate_csrf_token(
 
     let token = Uuid::new_v4().to_string();
 
-    session
-        .insert(CSRF_SESSION_KEY, token.clone())
-        .await?;
+    session.insert(CSRF_SESSION_KEY, token.clone()).await?;
 
     Ok(token)
 }
 
-pub async fn csrf_middleware(
-    session: Session,
-    request: Request<Body>,
-    next: Next,
-) -> Response {
+pub async fn csrf_middleware(session: Session, request: Request<Body>, next: Next) -> Response {
     // Only validate state-changing POST requests.
     if request.method() != Method::POST {
         return next.run(request).await;
@@ -91,11 +85,7 @@ pub async fn csrf_middleware(
 
     // Compare tokens without leaking information through comparison timing.
     let valid = expected_token.len() == submitted_token.len()
-        && bool::from(
-            expected_token
-                .as_bytes()
-                .ct_eq(submitted_token.as_bytes()),
-        );
+        && bool::from(expected_token.as_bytes().ct_eq(submitted_token.as_bytes()));
 
     if !valid {
         return StatusCode::FORBIDDEN.into_response();

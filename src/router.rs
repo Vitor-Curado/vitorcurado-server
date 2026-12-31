@@ -53,6 +53,10 @@ pub fn app(state: AppState, session_store: PostgresStore) -> Router {
             "/.well-known/security.txt",
             ServeFile::new("build/.well-known/security.txt"),
         )
+        .route_service(
+            "/favicon.ico",
+            ServeFile::new("build/media/icons/favicon.ico"),
+        )
         .layer(session_layer)
         .nest_service("/media", media_service)
         .nest_service("/dist", vite_service)

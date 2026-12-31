@@ -48,6 +48,12 @@ pub enum AppError {
 
     #[error("Failed to parse SVG: {0}")]
     SvgParse(String),
+
+    #[error("Database migration failed: {0}")]
+    Migration(#[from] sqlx::migrate::MigrateError),
+
+    #[error("Forbidden")]
+    Forbidden,
 }
 
 // Type alias for convenience
@@ -56,17 +62,40 @@ pub type AppResult<T> = Result<T, AppError>;
 impl IntoResponse for AppError {
     fn into_response(self) -> Response {
         let status = self.status_code();
+
+        if let Some(level) = self.log_level() {
+            match level {
+                tracing::Level::WARN => {
+                    tracing::warn!(
+                        error.display = %self,
+                        error.debug = ?self,
+                        status = %status,
+                        "Application error"
+                    );
+                }
+                tracing::Level::ERROR => {
+                    tracing::error!(
+                        error.display = %self,
+                        error.debug = ?self,
+                        status = %status,
+                        "Application error"
+                    );
+                }
+                _ => {
+                    tracing::debug!(
+                        error.display = %self,
+                        error.debug = ?self,
+                        status = %status,
+                        "Application error"
+                    );
+                }
+            }
+        }
+
         let body = ErrorResponse {
             code: self.code(),
             message: self.client_message(),
         };
-
-        tracing::error!(
-            error.display = %self,
-            error.debug = ?self,
-            status = %status,
-            "Application error"
-        );
 
         (status, axum::Json(body)).into_response()
     }
@@ -87,6 +116,8 @@ impl AppError {
             AppError::MissingAsset(_) => StatusCode::INTERNAL_SERVER_ERROR,
             AppError::InvalidSvgUtf8(_) => StatusCode::INTERNAL_SERVER_ERROR,
             AppError::SvgParse(_) => StatusCode::INTERNAL_SERVER_ERROR,
+            AppError::Migration(_) => StatusCode::INTERNAL_SERVER_ERROR,
+            AppError::Forbidden => StatusCode::FORBIDDEN,
         }
     }
 
@@ -116,6 +147,28 @@ impl AppError {
             AppError::InvalidSvgUtf8(_) => "INVALID_SVG_UTF8",
             AppError::SvgParse(_) => "SVG_PARSE_ERROR",
             AppError::Session(_) => "SESSION_ERROR",
+            AppError::Migration(_) => "MIGRATION_ERROR",
+            AppError::Forbidden => "FORBIDDEN",
+        }
+    }
+
+    fn log_level(&self) -> Option<tracing::Level> {
+        match self {
+            AppError::NotFound => None,
+            AppError::Unauthorized => Some(tracing::Level::WARN),
+            AppError::BadRequest(_) => Some(tracing::Level::WARN),
+
+            AppError::Database(_)
+            | AppError::Template(_)
+            | AppError::Io(_)
+            | AppError::Serialization(_)
+            | AppError::Config(_)
+            | AppError::Session(_)
+            | AppError::MissingAsset(_)
+            | AppError::InvalidSvgUtf8(_)
+            | AppError::SvgParse(_) => Some(tracing::Level::ERROR),
+            AppError::Migration(_) => Some(tracing::Level::ERROR),
+            AppError::Forbidden => Some(tracing::Level::ERROR),
         }
     }
 }

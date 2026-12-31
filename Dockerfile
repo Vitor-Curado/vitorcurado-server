@@ -1,3 +1,5 @@
+ARG RUST_VERSION
+
 # ---------- Frontend stage ---------
 FROM node:22-bookworm-slim AS frontend
 
@@ -10,7 +12,7 @@ COPY client/ ./
 RUN npm run build
 
 # ---------- Planner stage ----------
-FROM rust:latest AS planner
+FROM rust:${RUST_VERSION}-bookworm AS planner
 WORKDIR /app
 
 RUN cargo install cargo-chef
@@ -19,7 +21,7 @@ COPY . .
 RUN cargo chef prepare --recipe-path recipe.json
 
 # ---------- Builder stage ----------
-FROM rust:latest AS builder
+FROM rust:${RUST_VERSION}-bookworm AS builder
 WORKDIR /app
 
 ENV SQLX_OFFLINE=true
@@ -28,14 +30,14 @@ ENV CARGO_BUILD_JOBS=1
 RUN cargo install cargo-chef
 
 COPY --from=planner /app/recipe.json recipe.json
-RUN cargo chef cook --release --recipe-path recipe.json
+RUN cargo chef cook --release --locked --recipe-path recipe.json
 
 COPY . .
 
 COPY --from=frontend /app/build/Vite ./build/Vite
 
-RUN cargo run --release --bin assets
-RUN cargo build --release
+RUN cargo run --release --locked --bin assets
+RUN cargo build --release --locked
 
 # ---------- Runtime stage ----------
 FROM debian:bookworm-slim AS runtime

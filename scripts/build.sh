@@ -16,7 +16,7 @@ echo "==> Building frontend"
 
 echo "==> Generating application assets"
 
-cargo run --release --bin assets
+cargo run --release --locked --bin assets
 
 echo "==> Assembling build artifacts"
 
@@ -28,6 +28,6 @@ cp web/security.txt build/.well-known/security.txt
 
 echo "==> Compiling Rust application"
 
-cargo build --release
+cargo build --release --locked
 
 echo "==> Build completed successfully"

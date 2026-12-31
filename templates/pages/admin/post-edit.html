@@ -41,6 +41,9 @@
         {% endfor %}
         {% endif %}
     </fieldset>
+
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
     <div class="form-actions">
         <button type="submit"> Save Changes </button>
     </div>

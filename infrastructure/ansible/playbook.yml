@@ -1,0 +1,15 @@
+---
+- name: Manage production infrastructure
+  hosts: production
+  become: true
+
+  vars_files:
+    - vars.yml
+
+  tasks:
+    - name: Display infrastructure information
+      ansible.builtin.debug:
+        msg:
+          - "Managing {{ server_hostname }}"
+          - "Operating system: {{ server_os }}"
+          - "Architecture: {{ server_architecture }}"

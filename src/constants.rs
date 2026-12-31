@@ -7,6 +7,7 @@ pub mod routes {
     pub const CONTACT: &str = "/contact";
     pub const DOCS: &str = "/docs";
     pub const LOGIN: &str = "/login";
+    pub const SITEMAP: &str = "/sitemap";
 
     pub const ADMIN: &str = "/admin";
     pub const ADMIN_POSTS: &str = "/admin/posts";

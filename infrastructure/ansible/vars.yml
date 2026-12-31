@@ -1,0 +1,10 @@
+---
+server_hostname: vitorcurado.com
+
+server_os: Rocky Linux
+server_architecture: aarch64
+
+server_packages:
+  - nginx
+  - podman
+  - firewalld

@@ -1,17 +1,17 @@
 use crate::{
-    auth::require_auth,
-    constants::routes,
-    handlers::{
+    auth::require_auth, constants::routes, csrf::csrf_middleware, handlers::{
         admin, admin_create_post, admin_delete_post, admin_edit_post, admin_new_post, admin_posts,
         admin_publish_post, admin_unpublish_post, admin_update_post, blog_post, home, login_page,
-        login_user, reviews, tag, tags,
-    },
-    state::AppState,
+        login_user, reviews, sitemap, tag, tags,
+    }, state::AppState,
 };
 use axum::{
     Router,
     routing::{get, post},
+    middleware::{from_fn, from_fn_with_state}
 };
+
+
 
 pub fn public_routes() -> Router<AppState> {
     Router::new()
@@ -21,6 +21,8 @@ pub fn public_routes() -> Router<AppState> {
         .route(routes::BLOG_POST, get(blog_post))
         .route(routes::TAG, get(tag))
         .route(routes::LOGIN, get(login_page).post(login_user))
+        .route(routes::SITEMAP, get(sitemap))
+        .layer(from_fn(csrf_middleware))
 }
 
 pub fn protected_routes(state: AppState) -> Router<AppState> {
@@ -38,5 +40,6 @@ pub fn protected_routes(state: AppState) -> Router<AppState> {
         .route(routes::ADMIN_DELETE_POST, post(admin_delete_post))
         .route(routes::ADMIN_PUBLISH_POST, post(admin_publish_post))
         .route(routes::ADMIN_UNPUBLISH_POST, post(admin_unpublish_post))
-        .layer(axum::middleware::from_fn_with_state(state, require_auth))
+        .layer(from_fn(csrf_middleware))
+        .layer(from_fn_with_state(state, require_auth))
 }

@@ -1,20 +1,13 @@
 use crate::{
-    auth::verify_password,
-    constants::{descriptions, icons, routes, titles},
-    error::{AppError, AppResult},
-    models::{LoginForm, NewPost, UpdatePost},
-    repository::{
+    auth::verify_password, constants::{descriptions, icons, routes, titles}, csrf::generate_csrf_token, error::{AppError, AppResult}, models::{LoginForm, NewPost, UpdatePost}, repository::{
         create_post, delete_post, find_user_by_email, get_all_posts_with_tags, get_all_tags,
         get_posts_by_slug, get_published_posts_with_tags, get_published_posts_with_tags_by_tag,
         get_tag_by_slug, increment_post_views, publish_post, unpublish_post, update_post,
-    },
-    state::AppState,
-    templates::{
+    }, state::AppState, templates::{
         AdminEditPostTemplate, AdminNewPostTemplate, AdminPostsTemplate, AdminTagOption,
         AdminTemplate, BaseTemplateContext, BlogPostTemplate, HomeTemplate, LoginTemplate,
         ReviewsTemplate, TagTemplate, TagsTemplate,
-    },
-    utils::{HtmlForm, markdown_to_html},
+    }, utils::{HtmlForm, markdown_to_html}
 };
 
 use axum::{
@@ -97,13 +90,30 @@ pub async fn blog_post(
     Path(slug): Path<String>,
 ) -> AppResult<Response> {
     let post = get_posts_by_slug(&state.db, &slug)
-        .await?
+        .await
+        .inspect_err(|error| {
+            tracing::error!(
+                %slug,
+                ?error,
+                "Failed to retrieve blog post"
+            );
+        })?
         .ok_or(AppError::NotFound)?;
 
-    increment_post_views(&state.db, post.id).await?;
+    increment_post_views(&state.db, post.id)
+        .await
+        .inspect_err(|error| {
+            tracing::error!(
+                post_id = %post.id,
+                %slug,
+                ?error,
+                "Failed to increment post views"
+            );
+        })?;
 
     let content_html = markdown_to_html(&post.content);
     let canonical_path = format!("/{}", post.slug);
+
     render_template(BlogPostTemplate {
         base: BaseTemplateContext::build_base_context(
             &state,
@@ -149,7 +159,10 @@ pub async fn login_user(
     let user = match find_user_by_email(&state.db, &form.email).await {
         Ok(user) => user,
         Err(error) => {
-            tracing::error!(?error, "Failed to retrieve user during login");
+            tracing::error!(
+                ?error,
+                "Database error while retrieving user during authentication"
+            );
             return Redirect::to(routes::LOGIN);
         }
     };
@@ -182,7 +195,9 @@ pub async fn login_user(
     Redirect::to(routes::ADMIN)
 }
 
-pub async fn login_page(State(state): State<AppState>) -> impl IntoResponse {
+pub async fn login_page(State(state): State<AppState>, session: Session) -> impl IntoResponse {
+    let csrf_token = generate_csrf_token(&session).await?;
+
     render_template(LoginTemplate {
         base: BaseTemplateContext::build_base_context(
             &state,
@@ -191,6 +206,7 @@ pub async fn login_page(State(state): State<AppState>) -> impl IntoResponse {
             routes::LOGIN,
             icons::LOGIN,
         ),
+        csrf_token
     })
 }
 
@@ -209,8 +225,9 @@ pub async fn admin(State(state): State<AppState>) -> AppResult<Response> {
     })
 }
 
-pub async fn admin_posts(State(state): State<AppState>) -> AppResult<Response> {
+pub async fn admin_posts(State(state): State<AppState>, session: Session) -> AppResult<Response> {
     let posts = get_all_posts_with_tags(&state.db).await?;
+    let csrf_token = generate_csrf_token(&session).await?;
 
     render_template(AdminPostsTemplate {
         base: BaseTemplateContext::build_base_context(
@@ -221,10 +238,12 @@ pub async fn admin_posts(State(state): State<AppState>) -> AppResult<Response> {
             icons::BLOG,
         ),
         posts,
+        csrf_token
     })
 }
 
-pub async fn admin_new_post(State(state): State<AppState>) -> AppResult<Response> {
+pub async fn admin_new_post(State(state): State<AppState>, session: Session) -> AppResult<Response> {
+    let csrf_token = generate_csrf_token(&session).await?;
     let all_tags = get_all_tags(&state.db).await?;
     let tags = all_tags
         .into_iter()
@@ -245,6 +264,7 @@ pub async fn admin_new_post(State(state): State<AppState>) -> AppResult<Response
             icons::BLOG,
         ),
         tags,
+        csrf_token
     })
 }
 
@@ -252,7 +272,13 @@ pub async fn admin_create_post(
     State(state): State<AppState>,
     HtmlForm(form): HtmlForm<NewPost>,
 ) -> AppResult<Response> {
-    create_post(&state.db, &form).await?;
+    create_post(&state.db, &form).await.inspect_err(|error| {
+        tracing::error!(
+            title = %form.title,
+            ?error,
+            "Failed to create blog post"
+        );
+    })?;
 
     Ok(Redirect::to(routes::ADMIN_POSTS).into_response())
 }
@@ -260,7 +286,9 @@ pub async fn admin_create_post(
 pub async fn admin_edit_post(
     Path(post_id): Path<Uuid>,
     State(state): State<AppState>,
+    session: Session
 ) -> AppResult<Response> {
+    let csrf_token = generate_csrf_token(&session).await?;
     let post_with_tags = get_all_posts_with_tags(&state.db)
         .await?
         .into_iter()
@@ -290,6 +318,7 @@ pub async fn admin_edit_post(
         ),
         post: post_with_tags.post,
         tags,
+        csrf_token
     })
 }
 
@@ -348,9 +377,67 @@ pub async fn admin_unpublish_post(
 
 // ***** Sitemap *****
 
-/*async fn sitemap(State(state): State<AppState>) -> impl IntoResponse {
-    // 1. Define static, indexable routes.
-    // 2. Fetch published blog posts from PostgreSQL.
-    // 3. Generate XML.
-    // 4. Return application/xml.
-}*/
+pub async fn sitemap(State(state): State<AppState>) -> AppResult<Response> {
+    use time::format_description::well_known::Rfc3339;
+
+    const BASE_URL: &str = "https://vitorcurado.com";
+
+    let (posts, all_tags) = tokio::try_join!(
+        get_published_posts_with_tags(&state.db),
+        get_all_tags(&state.db)
+    )?;
+
+    let mut xml = String::from(
+        r#"<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+"#,
+    );
+
+    // Static public pages.
+    const STATIC_ROUTES: &[&str] = &["/", "/tags", "/reviews", "/contact", "/docs"];
+
+    for path in STATIC_ROUTES {
+        xml.push_str(&format!(
+            "  <url>\n    <loc>{BASE_URL}{path}</loc>\n  </url>\n"
+        ));
+    }
+
+    // Published blog posts.
+    for item in posts {
+        let post = item.post;
+        let loc = format!("{BASE_URL}/{}", post.slug);
+        let lastmod = post.updated_at.format(&Rfc3339).ok();
+
+        xml.push_str(&sitemap_url_entry(&loc, lastmod.as_deref()));
+    }
+
+    // Published tags.
+    for tag in all_tags.into_iter().filter(|tag| tag.published) {
+        let loc = format!("{BASE_URL}/tags/{}", tag.slug);
+
+        xml.push_str(&sitemap_url_entry(&loc, None));
+    }
+
+    xml.push_str("</urlset>");
+
+    Ok((
+        [(
+            axum::http::header::CONTENT_TYPE,
+            "application/xml; charset=utf-8",
+        )],
+        xml,
+    )
+        .into_response())
+}
+
+fn sitemap_url_entry(loc: &str, lastmod: Option<&str>) -> String {
+    let mut entry = format!("  <url>\n    <loc>{loc}</loc>\n");
+
+    if let Some(lastmod) = lastmod {
+        entry.push_str(&format!("    <lastmod>{lastmod}</lastmod>\n"));
+    }
+
+    entry.push_str("  </url>\n");
+
+    entry
+}

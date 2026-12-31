@@ -1,5 +1,7 @@
 # 📋 Tech Stack
 
+(Just the keywords)
+
 * **📜 Languages:** Rust, TypeScript
 * **🗄️ Database:** PostgreSQL
 * **Reverse Proxy:** Nginx

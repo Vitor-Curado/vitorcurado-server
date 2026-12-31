@@ -18,7 +18,7 @@ resource "aws_instance" "server" {
 
   metadata_options {
     http_endpoint               = "enabled"
-    http_tokens                 = "optional"
+    http_tokens                 = "required"
     http_put_response_hop_limit = 1
   }
 
@@ -27,7 +27,7 @@ resource "aws_instance" "server" {
     volume_size           = 10
     iops                  = 3000
     throughput            = 125
-    encrypted             = false
+    encrypted             = true
     delete_on_termination = true
   }
 

@@ -23,16 +23,6 @@
                 <img src="/media/icons/{{ crate::constants::icons::SOFTWARE }}" alt="More" class="navbar-icon">
                 Docs
             </button>
-
-            <ul class="dropdown-menu">
-                {% for doc in base.stuff.docs %}
-                <li>
-                    <a href="/docs/{{ doc.slug }}" class="dropdown-link">
-                        {{ doc.title }}
-                    </a>
-                </li>
-                {% endfor %}
-            </ul>
         </li>
     </ul>
 

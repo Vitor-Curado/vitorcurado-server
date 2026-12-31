@@ -1,8 +1,8 @@
 [package]
 name = "vitorcurado-server"
 default-run = "vitorcurado-server"
-version = "0.6.0"
-rust-version = "1.100.1"
+version = "0.6.1"
+rust-version = "1.94.1"
 license = "AGPL-3.0"
 readme = "README.md"
 edition = "2024"
@@ -38,6 +38,7 @@ sqlx = { version = "0.8.6", default-features = false, features = [
     "uuid",
     "time",
     "macros",
+    "migrate",
 ] }
 
 # --- Application / serialisation ---
@@ -61,11 +62,12 @@ pulldown-cmark = "0.13.3"
 ammonia = "4.2.8"
 
 # --- Domain/security/validation ---
-uuid = { version = "1.23.1", features = ["serde", "v7"] }
+uuid = { version = "1.23.1", features = ["serde", "v4", "v7"] }
 time = { version = "0.3.47", features = ["formatting"] }
+subtle = "2"
 
 # -- Async runtime ---
-tokio = { version = "1.53.1", features = ["full"] }
+tokio = { version = "1.55.1", features = ["full"] }
 
 # Observability
 tracing-subscriber = { version = "0.3.23", features = ["env-filter", "json"] }

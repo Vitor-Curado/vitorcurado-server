@@ -1,0 +1,7 @@
+all:
+  children:
+    production:
+      hosts:
+        website:
+          ansible_host: YOUR_PUBLIC_IP
+          ansible_user: rocky

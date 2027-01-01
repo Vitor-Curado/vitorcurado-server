@@ -73,7 +73,7 @@ tokio = { version = "1.55.1", features = ["full"] }
 tracing-subscriber = { version = "0.3.23", features = ["env-filter", "json"] }
 metrics-exporter-prometheus = "0.18"
 tracing = "0.1.44"
-metrics = "0.24"
+metrics = "0.25"
 
 [dev-dependencies]
 tower = { version = "0.5.3", features = ["util"] }

@@ -54,7 +54,7 @@ envy = "0.4"
 
 # CLI
 clap = { version = "4", features = ["derive"] }
-rpassword = "7"
+rpassword = "8"
 
 # --- Templates / content ---
 askama = "0.16.0"

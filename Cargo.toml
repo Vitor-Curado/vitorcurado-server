@@ -71,7 +71,7 @@ tokio = { version = "1.55.1", features = ["full"] }
 
 # Observability
 tracing-subscriber = { version = "0.3.23", features = ["env-filter", "json"] }
-metrics-exporter-prometheus = "0.18"
+metrics-exporter-prometheus = "0.19"
 tracing = "0.1.44"
 metrics = "0.25"
 
